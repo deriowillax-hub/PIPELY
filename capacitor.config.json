@@ -1,0 +1,6 @@
+{
+  "appId": "com.wdtech.remember",
+  "appName": "Remember",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remember</title>
+    
+    <!-- PWA Config -->
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Remember">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <!-- Tailwind Config -->
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        background: "#000000",
+                        "surface-container": "#121212",
+                        "surface-container-high": "#1a1a1a",
+                        "surface-container-highest": "#222222",
+                        "outline-variant": "#262626",
+                        outline: "#525252",
+                        "on-surface": "#ffffff",
+                        "on-surface-variant": "#a3a3a3",
+                        primary: "#ffb59e",
+                        "primary-container": "#ff571a", // Hot / accent orange
+                        error: "#ffb4ab",
+                        "error-container": "#93000a",
+                        "tertiary-container": "#2492ff", // Cold blue
+                        "status-warm": "#ffc107", // Warm yellow
+                        "status-closed": "#4caf50", // Green
+                        "status-lost": "#f44336", // Red
+                    },
+                    borderRadius: {
+                        card: "24px",
+                        pill: "9999px",
+                    },
+                    fontFamily: {
+                        display: ["Plus Jakarta Sans", "sans-serif"],
+                        headline: ["Plus Jakarta Sans", "sans-serif"],
+                        body: ["Plus Jakarta Sans", "sans-serif"],
+                        label: ["Geist", "sans-serif"],
+                    },
+                    fontSize: {
+                        display: ["40px", { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "800" }],
+                        "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700" }],
+                        "headline-md": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+                        "headline-sm": ["20px", { lineHeight: "28px", fontWeight: "600" }],
+                        "body-lg": ["18px", { lineHeight: "26px", fontWeight: "400" }],
+                        "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+                        "label-md": ["14px", { lineHeight: "20px", letterSpacing: "0.02em", fontWeight: "500" }],
+                        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "600" }],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Global Styles -->
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            min-height: max(100vh, 100dvh);
+        }
+
+        .font-geist { font-family: 'Geist', sans-serif; }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .screen:not(.active) { display: none !important; }
+        
+        .status-hot { border-color: #ff571a; }
+        .status-warm { border-color: #ffc107; }
+        .status-cold { border-color: #2492ff; }
+        
+        .chip-hot { background-color: #ff571a; color: #000000; }
+        .chip-cold { background-color: #2492ff; color: #000000; }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* Toast Animation */
+        @keyframes toast-slide-up {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-enter { animation: toast-slide-up 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-background text-on-surface antialiased pb-24 md:pb-0 min-h-screen flex flex-col md:flex-row justify-center relative">
+
+    <!-- App Container -->
+    <main class="w-full h-full max-w-md mx-auto relative flex flex-col bg-background overflow-y-auto">
+
+        <!-- Login Screen -->
+        <div id="screen-login" class="screen flex flex-col items-center justify-center min-h-screen p-page-margin">
+            <img src="./logo.png" alt="Logo" class="w-[60px] h-[60px] object-contain rounded-xl mb-4 shadow-[0_0_20px_rgba(255,87,26,0.2)]" />
+            <h1 class="text-display font-display font-black text-primary mb-2 tracking-tighter">Remember<br><span class="text-headline-sm text-on-surface">by WD Tech</span></h1>
+            <p class="text-body-lg font-body text-on-surface-variant mb-12 text-center">Your leads. Your money. Your day.</p>
+            
+            <button id="login-btn" class="w-full bg-on-surface text-background font-headline-sm rounded-pill py-4 flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                <!-- SVG Google Logo -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                Continue with Google
+            </button>
+            <p class="text-label-md font-label text-outline mt-4">For WD Tech Solutions team only</p>
+        </div>
+
+        <!-- Home Screen -->
+        <div id="screen-home" class="screen pb-32">
+            <!-- Mobile TopAppBar -->
+            <header class="flex justify-between items-center px-page-margin h-16 w-full sticky top-0 bg-background/80 backdrop-blur-md z-40">
+                <button class="p-2 -ml-2 rounded-full text-on-surface-variant">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <img src="./logo.png" alt="Logo" class="w-[30px] h-[30px] object-contain rounded-md" />
+                    <div class="text-headline-sm font-display font-black text-primary">Remember</div>
+                </div>
+                <div id="user-avatar-container" onclick="navigate('settings')" class="w-8 h-8 rounded-full bg-surface-container-highest overflow-hidden cursor-pointer active:scale-95 transition-transform">
+                    <span class="material-symbols-outlined text-on-surface-variant m-1">account_circle</span>
+                </div>
+            </header>
+
+            <div class="px-page-margin space-y-8 py-6">
+                <!-- Stats Bento Grid -->
+                <section class="grid grid-cols-2 gap-4">
+                    <div class="bg-surface-container rounded-card p-6 flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-outline">call</span>
+                        </div>
+                        <div>
+                            <p id="home-today-followups-count" class="text-headline-lg font-headline text-on-surface">0</p>
+                            <p class="text-label-sm font-label text-outline mt-1">Today's Follow-ups</p>
+                        </div>
+                    </div>
+                    <div class="bg-surface-container rounded-card p-6 flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-outline">payments</span>
+                        </div>
+                        <div>
+                            <p id="home-today-profit-sum" class="text-headline-lg font-headline text-on-surface tracking-tight">0</p>
+                            <p class="text-label-sm font-label text-outline mt-1">Today's Profit (TSh)</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Follow Up Today -->
+                <section>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-headline-sm font-headline text-on-surface">Follow Up Today</h2>
+                    </div>
+                    <div id="home-followups-container" class="flex gap-4 overflow-x-auto no-scrollbar pb-4 snap-x">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+
+                <!-- Recent Leads -->
+                <section class="pb-12">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-headline-sm font-headline text-on-surface">Recent Leads</h2>
+                        <button onclick="navigate('leads')" class="text-label-md font-label text-primary hover:text-primary-container transition-colors">View All</button>
+                    </div>
+                    <div id="home-recent-leads-container" class="space-y-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+            </div>
+        </div>
+        <!-- All Leads Screen -->
+        <div id="screen-leads" class="screen pb-32">
+            <!-- TopAppBar -->
+            <header class="flex justify-between items-center px-page-margin h-16 w-full sticky top-0 bg-background/80 backdrop-blur-md z-40 text-primary">
+                <div class="flex items-center gap-3">
+                    <button class="p-2 -ml-2 rounded-full text-on-surface-variant">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <h1 class="text-headline-md font-headline font-black text-on-background">All Leads</h1>
+                </div>
+            </header>
+            <main class="flex-grow px-page-margin pt-4 space-y-8">
+                <!-- Search bar -->
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">search</span>
+                    <input id="leads-search" oninput="filterLeads()" class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-4 pl-12 font-body text-body-md placeholder:text-on-surface-variant focus:border-primary outline-none transition-all" placeholder="Search name or interest..." type="text"/>
+                </div>
+
+                <!-- Filter Chips -->
+                <section>
+                    <div id="leads-filter-container" class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+                        <button onclick="setLeadsFilter('All')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-primary-container text-background font-label text-label-md transition-transform" data-filter="All">All</button>
+                        <button onclick="setLeadsFilter('Hot')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Hot">Hot</button>
+                        <button onclick="setLeadsFilter('Warm')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Warm">Warm</button>
+                        <button onclick="setLeadsFilter('Cold')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Cold">Cold</button>
+                        <button onclick="setLeadsFilter('Follow-up Today')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Follow-up Today">Follow-up Today</button>
+                        <button onclick="setLeadsFilter('Closed')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Closed">Closed</button>
+                        <button onclick="setLeadsFilter('Lost')" class="filter-chip whitespace-nowrap px-4 py-2 rounded-pill bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md transition-transform" data-filter="Lost">Lost</button>
+                    </div>
+                </section>
+                
+                <!-- Leads List -->
+                <section id="all-leads-container" class="space-y-4">
+                    <!-- Populated by JS -->
+                </section>
+            </main>
+        </div>
+        <!-- Add Lead Screen -->
+        <div id="screen-add" class="screen bg-background relative pb-32">
+            <!-- Header / Progress Bar -->
+            <header class="w-full px-page-margin py-4 flex items-center justify-between z-10 sticky top-0 bg-background/80 backdrop-blur-md">
+                <button onclick="navigate('home')" aria-label="Cancel" class="w-10 h-10 flex items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-highest transition-colors">
+                    <span class="material-symbols-outlined text-on-surface" style="font-variation-settings: 'FILL' 0;">close</span>
+                </button>
+                <div class="flex gap-2 items-center flex-1 justify-center max-w-[120px] mx-auto">
+                    <div class="h-2 flex-1 rounded-full bg-primary transition-colors duration-300" id="wizard-dot-1"></div>
+                    <div class="h-2 flex-1 rounded-full bg-surface-container transition-colors duration-300" id="wizard-dot-2"></div>
+                    <div class="h-2 flex-1 rounded-full bg-surface-container transition-colors duration-300" id="wizard-dot-3"></div>
+                </div>
+                <div class="w-10"></div> <!-- Spacer for balance -->
+            </header>
+
+            <main class="flex-1 flex flex-col w-full max-w-md mx-auto px-page-margin relative mt-8">
+                <!-- STEP 1: Who are they? -->
+                <section class="flex-col w-full h-full animate-[fadeIn_0.3s_ease-out]" id="wizard-step-1">
+                    <h1 class="font-headline text-headline-lg mb-8 tracking-tight">Who are they?</h1>
+                    <div class="flex flex-col gap-4 w-full">
+                        <div class="flex flex-col">
+                            <label class="font-label text-label-md text-on-surface-variant mb-2 px-2" for="lead-name">Full Name</label>
+                            <input class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-5 font-headline text-headline-sm placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" id="lead-name" placeholder="John Doe" type="text"/>
+                        </div>
+                        <div class="flex flex-col mt-4">
+                            <label class="font-label text-label-md text-on-surface-variant mb-2 px-2" for="lead-phone">Phone Number</label>
+                            <div class="relative">
+                                <span class="absolute left-5 top-1/2 -translate-y-1/2 text-on-surface-variant font-headline text-headline-sm">+255</span>
+                                <input class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-5 pl-20 font-headline text-headline-sm placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" id="lead-phone" placeholder="712 345 678" type="tel"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 2: What do they want? -->
+                <section class="hidden flex-col w-full h-full" id="wizard-step-2">
+                    <h1 class="font-headline text-headline-lg mb-8 tracking-tight">What do they want?</h1>
+                    <div class="flex flex-col gap-4 w-full">
+                        <div class="flex flex-col">
+                            <label class="font-label text-label-md text-on-surface-variant mb-2 px-2" for="lead-interest">Interest / Phone Model</label>
+                            <input class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-5 font-headline text-headline-sm placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" id="lead-interest" placeholder="e.g. iPhone 15 Pro Max" type="text"/>
+                        </div>
+                        <div class="flex flex-col mt-4">
+                            <label class="font-label text-label-md text-on-surface-variant mb-2 px-2" for="lead-date">When to follow up?</label>
+                            <div class="relative w-full">
+                                <input class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-5 pr-14 font-headline text-headline-sm focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer" id="lead-date" type="date"/>
+                                <span class="material-symbols-outlined absolute right-5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" style="font-variation-settings: 'FILL' 0;">calendar_today</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col mt-4">
+                            <label class="font-label text-label-md text-on-surface-variant mb-2 px-2" for="lead-notes">Notes (optional)</label>
+                            <textarea class="bg-surface-container border border-outline-variant rounded-card text-on-surface w-full p-5 font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" id="lead-notes" placeholder="Quick note about this lead..." rows="3"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 3: How hot is this lead? -->
+                <section class="hidden flex-col w-full h-full" id="wizard-step-3">
+                    <h1 class="font-headline text-headline-lg mb-8 tracking-tight">How hot is this lead?</h1>
+                    <div class="flex flex-col gap-4 w-full">
+                        <button onclick="saveLead('hot')" class="w-full flex items-center justify-between p-6 rounded-card bg-gradient-to-r from-primary-container to-error-container hover:brightness-110 active:scale-[0.98] transition-all group">
+                            <div class="flex items-center gap-4">
+                                <span class="material-symbols-outlined text-background text-3xl" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+                                <span class="font-headline text-headline-md text-background font-black tracking-tight">Hot</span>
+                            </div>
+                            <span class="font-label text-label-md text-background/80">Ready to buy</span>
+                        </button>
+                        <button onclick="saveLead('warm')" class="w-full flex items-center justify-between p-6 rounded-card bg-surface-container border border-status-warm hover:bg-surface-container-highest active:scale-[0.98] transition-all group">
+                            <div class="flex items-center gap-4">
+                                <span class="material-symbols-outlined text-status-warm text-3xl" style="font-variation-settings: 'FILL' 1;">device_thermostat</span>
+                                <span class="font-headline text-headline-md text-status-warm font-bold tracking-tight">Warm</span>
+                            </div>
+                            <span class="font-label text-label-md text-on-surface-variant">Needs follow up</span>
+                        </button>
+                        <button onclick="saveLead('cold')" class="w-full flex items-center justify-between p-6 rounded-card bg-surface-container border border-tertiary-container hover:bg-surface-container-highest active:scale-[0.98] transition-all group">
+                            <div class="flex items-center gap-4">
+                                <span class="material-symbols-outlined text-tertiary-container text-3xl" style="font-variation-settings: 'FILL' 1;">ac_unit</span>
+                                <span class="font-headline text-headline-md text-tertiary-container font-bold tracking-tight">Cold</span>
+                            </div>
+                            <span class="font-label text-label-md text-on-surface-variant">Just browsing</span>
+                        </button>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Floating Action / Next Button -->
+            <div class="fixed bottom-0 left-0 w-full p-page-margin bg-gradient-to-t from-background via-background to-transparent z-50">
+                <button onclick="wizardNext()" id="wizard-next-btn" class="w-full max-w-md mx-auto block py-4 rounded-pill bg-gradient-to-r from-primary-container to-error text-background font-headline text-headline-sm font-bold shadow-lg shadow-primary-container/20 active:scale-[0.98] transition-transform">
+                    Next &rarr;
+                </button>
+            </div>
+        </div>
+        <!-- Lead Detail Screen -->
+        <div id="screen-detail" class="screen bg-background relative h-full flex flex-col">
+            <!-- Top Navigation -->
+            <header class="flex justify-between items-center px-page-margin h-16 w-full bg-background/80 backdrop-blur-md sticky top-0 z-40">
+                <button onclick="navigate('home')" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-surface-container-highest transition-colors active:scale-95 text-on-surface-variant -ml-2">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+                </button>
+                <div class="flex-1 flex justify-center">
+                    <span class="text-headline-sm font-headline font-black text-primary truncate px-4">Lead Details</span>
+                </div>
+                <div class="w-10"></div> <!-- Spacer for balance -->
+            </header>
+
+            <div class="flex-1 px-page-margin py-4 flex flex-col gap-4 pb-32 overflow-y-auto">
+                <div id="detail-hero-container">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Notes Activity List -->
+                <div class="mt-4 flex flex-col gap-3">
+                    <h3 class="text-headline-sm font-headline text-on-surface">Activity Timeline</h3>
+                    <div id="detail-timeline-container" class="bg-surface-container rounded-card p-6 border border-outline-variant flex flex-col gap-4 relative">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Quick Note Input -->
+                <div class="mt-2 flex gap-2" id="add-note-container">
+                    <input type="text" id="new-note-input" class="bg-surface-container border border-outline-variant rounded-pill text-on-surface w-full p-4 font-body text-body-md placeholder:text-on-surface-variant focus:border-primary outline-none" placeholder="Add a note...">
+                    <button onclick="addNote()" class="bg-primary-container text-background rounded-full w-14 h-14 flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform">
+                        <span class="material-symbols-outlined">send</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sticky Action Bar (Bottom) -->
+            <div id="detail-action-bar" class="fixed bottom-0 left-0 w-full md:max-w-md md:left-1/2 md:-translate-x-1/2 bg-surface-container/90 backdrop-blur-md p-page-margin border-t border-outline-variant/30 flex gap-3 z-20 pb-safe">
+                <button onclick="openReschedule()" class="flex-1 bg-surface-container-highest border border-outline-variant text-on-surface rounded-pill py-4 px-4 flex items-center justify-center active:scale-95 transition-transform">
+                    <span class="material-symbols-outlined">edit_calendar</span>
+                </button>
+                <button onclick="markLost()" class="flex-1 bg-status-lost/20 border border-status-lost/50 text-status-lost rounded-pill py-4 px-4 flex items-center justify-center active:scale-95 transition-transform">
+                    <span class="material-symbols-outlined text-[20px]">thumb_down</span>
+                </button>
+                <button onclick="openProfitModal()" class="flex-[2] bg-gradient-to-r from-status-closed to-[#388e3c] text-background rounded-pill py-4 px-4 font-headline text-headline-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-[0_0_15px_rgba(76,175,80,0.3)]">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                    Mark Closed
+                </button>
+            </div>
+
+            <!-- Reschedule Modal -->
+            <div id="reschedule-modal" class="hidden fixed inset-0 z-50 flex flex-col justify-end bg-background/80 backdrop-blur-sm transition-opacity duration-300">
+                <div class="flex-1 w-full" onclick="closeReschedule()"></div>
+                <div class="bg-surface-container w-full rounded-t-3xl p-page-margin flex flex-col gap-6 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] relative border-t border-outline-variant">
+                    <div class="w-12 h-1.5 bg-outline-variant rounded-full mx-auto absolute top-3 left-1/2 -translate-x-1/2"></div>
+                    <div class="text-center mt-6">
+                        <h2 class="text-headline-md font-headline text-on-surface">Reschedule Follow-up</h2>
+                    </div>
+                    <input class="bg-background border border-outline-variant rounded-pill text-on-surface w-full p-5 font-headline text-headline-sm outline-none [&::-webkit-calendar-picker-indicator]:invert" id="reschedule-date" type="date"/>
+                    <button onclick="saveReschedule()" class="w-full bg-primary-container text-background rounded-pill py-4 font-headline text-headline-sm font-bold mt-2 active:scale-95 transition-transform">
+                        Confirm Date
+                    </button>
+                </div>
+            </div>
+
+            <!-- Profit Input Modal -->
+            <div id="profit-modal" class="hidden fixed inset-0 z-50 flex flex-col justify-end bg-background/80 backdrop-blur-sm transition-opacity duration-300">
+                <div class="flex-1 w-full" onclick="closeProfitModal()"></div>
+                <div class="bg-surface-container w-full rounded-t-3xl p-page-margin flex flex-col gap-6 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] relative border-t border-outline-variant">
+                    <div class="w-12 h-1.5 bg-outline-variant rounded-full mx-auto absolute top-3 left-1/2 -translate-x-1/2"></div>
+                    <div class="text-center mt-6">
+                        <h2 class="text-headline-md font-headline text-on-surface">Sale Complete!</h2>
+                        <p class="text-body-lg font-body text-on-surface-variant mt-2">How much profit did you make?</p>
+                    </div>
+                    <div class="bg-background rounded-card p-6 border border-primary/50 text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,87,26,0.1)]">
+                        <span class="text-display font-display text-primary" id="profit-display">0</span>
+                        <span class="text-headline-md font-headline text-primary/70">TSh</span>
+                    </div>
+                    <!-- Numeric Keypad -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('1')">1</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('2')">2</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('3')">3</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('4')">4</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('5')">5</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('6')">6</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('7')">7</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('8')">8</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('9')">9</button>
+                        <button class="bg-surface-container rounded-lg py-5 text-headline-md font-headline text-on-surface-variant active:bg-outline-variant transition-colors flex items-center justify-center border border-surface-container-highest" onclick="deleteProfit()">
+                            <span class="material-symbols-outlined">backspace</span>
+                        </button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('0')">0</button>
+                        <button class="bg-surface-container-highest rounded-lg py-5 text-headline-md font-headline text-on-surface active:bg-outline-variant transition-colors" onclick="appendProfit('000')">000</button>
+                    </div>
+                    <button onclick="saveClosed()" class="w-full bg-gradient-to-r from-primary to-primary-container text-background rounded-pill py-4 font-headline text-headline-sm font-bold flex items-center justify-center mt-2 active:scale-95 transition-transform">
+                        Save & Close Lead
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Stats Screen -->
+        <div id="screen-stats" class="screen pb-32 bg-background">
+            <header class="flex justify-between items-center px-page-margin h-16 w-full sticky top-0 bg-background/80 backdrop-blur-md z-40 text-primary">
+                <div class="flex items-center gap-3">
+                    <button class="p-2 -ml-2 rounded-full text-on-surface-variant">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <h1 class="text-headline-md font-headline font-black text-on-background">Performance</h1>
+                </div>
+            </header>
+
+            <main class="px-page-margin pt-4 space-y-8">
+                <!-- Time Filter -->
+                <div class="flex bg-surface-container rounded-pill p-1">
+                    <button onclick="setStatsFilter('week')" id="stats-filter-week" class="flex-1 py-2 rounded-pill font-label text-label-md transition-colors bg-primary-container text-background">This Week</button>
+                    <button onclick="setStatsFilter('month')" id="stats-filter-month" class="flex-1 py-2 rounded-pill font-label text-label-md transition-colors text-on-surface-variant hover:text-on-surface">This Month</button>
+                    <button onclick="setStatsFilter('all')" id="stats-filter-all" class="flex-1 py-2 rounded-pill font-label text-label-md transition-colors text-on-surface-variant hover:text-on-surface">All Time</button>
+                </div>
+
+                <!-- KPI Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2 bg-gradient-to-br from-surface-container to-surface-container-highest rounded-card p-6 border border-outline-variant relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 opacity-5">
+                            <span class="material-symbols-outlined text-[120px]">account_balance_wallet</span>
+                        </div>
+                        <p class="text-label-md font-label text-outline mb-1">Total Profit (TSh)</p>
+                        <h2 id="stats-total-profit" class="text-display font-display text-primary font-black tracking-tighter">0</h2>
+                        <div class="flex items-center gap-2 mt-4 text-status-closed text-label-sm font-bold bg-status-closed/10 w-fit px-2 py-1 rounded">
+                            <span class="material-symbols-outlined text-[14px]">trending_up</span>
+                            <span>On Track</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-surface-container rounded-card p-6 border border-outline-variant flex flex-col justify-between h-36">
+                        <span class="material-symbols-outlined text-outline mb-2">radar</span>
+                        <div>
+                            <h3 id="stats-close-rate" class="text-headline-lg font-headline text-on-surface">0%</h3>
+                            <p class="text-label-sm font-label text-outline">Close Rate</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-surface-container rounded-card p-6 border border-outline-variant flex flex-col justify-between h-36">
+                        <span class="material-symbols-outlined text-outline mb-2">moving</span>
+                        <div>
+                            <h3 id="stats-avg-profit" class="text-headline-lg font-headline text-on-surface">0</h3>
+                            <p class="text-label-sm font-label text-outline">Avg Profit / Sale</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="bg-surface-container rounded-card p-6 border border-outline-variant">
+                    <h3 class="text-headline-sm font-headline text-on-surface mb-6">Sales Trend</h3>
+                    <div class="w-full h-48">
+                        <canvas id="statsChart"></canvas>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <!-- Settings Screen -->
+        <div id="screen-settings" class="screen pb-32 bg-background h-full flex flex-col">
+            <header class="flex items-center px-page-margin h-16 w-full sticky top-0 bg-background/80 backdrop-blur-md z-40 text-primary">
+                <button onclick="navigate('home')" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-surface-container-highest transition-colors active:scale-95 text-on-surface-variant -ml-2 mr-2">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+                </button>
+                <h1 class="text-headline-md font-headline font-black text-on-background">Settings</h1>
+            </header>
+
+            <main class="px-page-margin pt-6 space-y-8 flex-1">
+                <!-- User Profile Section -->
+                <div class="flex flex-col items-center bg-surface-container rounded-card p-6 border border-outline-variant">
+                    <div id="settings-avatar-container" class="w-20 h-20 rounded-full bg-surface-container-highest overflow-hidden mb-4 border-2 border-primary">
+                        <span class="material-symbols-outlined text-on-surface-variant text-5xl m-3">account_circle</span>
+                    </div>
+                    <h2 id="settings-user-name" class="text-headline-sm font-headline text-on-surface mb-1">User Name</h2>
+                    <p id="settings-user-email" class="text-body-md font-body text-on-surface-variant">user@example.com</p>
+                </div>
+
+                <!-- Settings Options -->
+                <div class="space-y-4">
+                    <button onclick="logout()" class="w-full flex items-center justify-between p-4 rounded-card bg-surface-container border border-error/30 hover:bg-error/10 active:scale-[0.98] transition-all text-error">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined">logout</span>
+                            <span class="font-headline text-label-md font-bold">Log Out</span>
+                        </div>
+                    </button>
+                </div>
+            </main>
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav id="bottom-nav" class="hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-2 bg-surface-container border-t border-outline-variant docked rounded-t-lg pb-safe">
+        <button onclick="navigate('home')" id="nav-home" class="flex flex-col items-center justify-center p-3 rounded-full text-on-surface-variant hover:bg-surface-container-highest active:scale-90 transition-all duration-200">
+            <span class="material-symbols-outlined mb-1">home</span>
+        </button>
+        <button onclick="navigate('leads')" id="nav-leads" class="flex flex-col items-center justify-center p-3 rounded-full text-on-surface-variant hover:bg-surface-container-highest active:scale-90 transition-all duration-200">
+            <span class="material-symbols-outlined mb-1">list_alt</span>
+        </button>
+        
+        <!-- FAB Center Add Button -->
+        <button onclick="navigate('add')" class="w-14 h-14 bg-gradient-to-br from-primary-container to-error rounded-full flex items-center justify-center shadow-lg active:scale-95 transition-transform -mt-6">
+            <span class="material-symbols-outlined text-background text-3xl font-bold">add</span>
+        </button>
+        
+        <button onclick="navigate('stats')" id="nav-stats" class="flex flex-col items-center justify-center p-3 rounded-full text-on-surface-variant hover:bg-surface-container-highest active:scale-90 transition-all duration-200">
+            <span class="material-symbols-outlined mb-1">insights</span>
+        </button>
+    </nav>
+
+    <!-- Supabase Setup & Application Logic -->
+    <script type="module">
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+        import { LocalNotifications } from '@capacitor/local-notifications';
+
+        // NOTE: Please provide your Supabase URL and Anon Key here
+        const supabaseUrl = 'https://uhewxlxitlzrufxzhvpg.supabase.co';
+        const supabaseAnonKey = 'sb_publishable_vUz9h0QgtH6gUC8S-mo8Ig_7u4pZTfJ';
+        
+        // Wait for credentials to be replaced, don't crash immediately if placeholder
+        let supabase = null;
+        try {
+           supabase = createClient(supabaseUrl, supabaseAnonKey);
+        } catch(e) {
+           console.log("Supabase client not initialized yet. Need real keys.");
+        }
+
+        // Global State
+        let currentUser = null;
+        let currentScreen = 'login';
+        let currentLeadId = null;
+
+        // Make functions globally available
+        window.supabase = supabase;
+
+        window.navigate = function(screenName, leadId = null) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + screenName).classList.add('active');
+            currentScreen = screenName;
+            
+            // Show/hide bottom nav
+            const hideNav = ['login', 'add', 'detail', 'settings'].includes(screenName);
+            const nav = document.getElementById('bottom-nav');
+            if (hideNav) {
+                nav.classList.add('hidden');
+            } else {
+                nav.classList.remove('hidden');
+            }
+            
+            // Update active state in nav
+            ['home', 'leads', 'stats'].forEach(id => {
+                const el = document.getElementById('nav-' + id);
+                if (el) {
+                    if (id === screenName) {
+                        el.classList.add('bg-primary-container', 'text-background');
+                        el.classList.remove('text-on-surface-variant');
+                        el.querySelector('span').style.fontVariationSettings = "'FILL' 1";
+                    } else {
+                        el.classList.remove('bg-primary-container', 'text-background');
+                        el.classList.add('text-on-surface-variant');
+                        el.querySelector('span').style.fontVariationSettings = "'FILL' 0";
+                    }
+                }
+            });
+
+            if (screenName === 'home') loadHome();
+            if (screenName === 'leads') loadLeads();
+            if (screenName === 'stats') loadStats();
+            if (screenName === 'detail' && leadId) {
+                currentLeadId = leadId;
+                loadLeadDetail(leadId);
+            }
+            if (screenName === 'add') resetWizard();
+            if (screenName === 'settings') loadSettings();
+        }
+
+        window.logout = async function() {
+            if (!supabase) return;
+            await supabase.auth.signOut();
+        }
+
+        window.showToast = function(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 bg-surface-container-highest text-on-surface px-6 py-3 rounded-full text-label-md font-label z-[100] shadow-lg toast-enter';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        // Authentication Logic
+        async function initAuth() {
+            if (!supabase) return;
+
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                await ensureProfile(currentUser);
+                navigate('home');
+            } else {
+                navigate('login');
+            }
+
+            // Listen for auth state changes
+            supabase.auth.onAuthStateChange(async (event, session) => {
+                if (event === 'SIGNED_IN' && session) {
+                    currentUser = session.user;
+                    await ensureProfile(currentUser);
+                    navigate('home');
+                }
+                if (event === 'SIGNED_OUT') {
+                    currentUser = null;
+                    navigate('login');
+                }
+            });
+
+            document.getElementById('login-btn').addEventListener('click', async () => {
+                const { error } = await supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: { redirectTo: window.location.origin }
+                });
+                if (error) showToast("Error logging in");
+            });
+
+            // Initialize daily reminder notifications
+            setupNotifications();
+        }
+
+        async function setupNotifications() {
+            try {
+                const { display } = await LocalNotifications.checkPermissions();
+                if (display !== 'granted') {
+                    await LocalNotifications.requestPermissions();
+                }
+
+                await LocalNotifications.schedule({
+                    notifications: [
+                        {
+                            title: 'Good Morning! 🌅',
+                            body: 'Time to check your hot leads for today.',
+                            id: 1,
+                            schedule: { on: { hour: 8, minute: 0 }, allowWhileIdle: true }
+                        },
+                        {
+                            title: 'Afternoon Check-in ☀️',
+                            body: 'Any pending follow-ups? Log your progress!',
+                            id: 2,
+                            schedule: { on: { hour: 13, minute: 0 }, allowWhileIdle: true }
+                        },
+                        {
+                            title: 'End of Day 🌙',
+                            body: 'Wrap up your sales. How much profit did we make today?',
+                            id: 3,
+                            schedule: { on: { hour: 19, minute: 0 }, allowWhileIdle: true }
+                        }
+                    ]
+                });
+                console.log("Daily reminders scheduled!");
+            } catch(e) {
+                console.log("Local notifications skipped (web environment)");
+            }
+        }
+
+        async function ensureProfile(user) {
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('id')
+                .eq('id', user.id)
+                .single();
+            
+            if (!data) {
+                await supabase.from('profiles').insert({
+                    id: user.id,
+                    full_name: user.user_metadata.full_name,
+                    email: user.email,
+                    avatar_url: user.user_metadata.avatar_url
+                });
+            }
+        }
+
+        // Formatting Helpers
+        function formatTSh(amount) {
+            if (!amount) return '0';
+            if (amount >= 1000000) return (amount / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+            if (amount >= 1000) return Math.round(amount / 1000) + 'k';
+            return amount.toString();
+        }
+
+        function relativeDate(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diff = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            if (diff === 0) return 'Today';
+            if (diff === 1) return 'Yesterday';
+            if (diff < 7) return diff + ' days ago';
+            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        }
+
+        function isToday(dateStr) {
+            if (!dateStr) return false;
+            return new Date(dateStr).toDateString() === new Date().toDateString();
+        }
+
+        window.loadSettings = function() {
+            if (!currentUser) return;
+            if (currentUser.user_metadata?.avatar_url) {
+                document.getElementById('settings-avatar-container').innerHTML = `<img src="${currentUser.user_metadata.avatar_url}" class="w-full h-full object-cover">`;
+            }
+            document.getElementById('settings-user-name').textContent = currentUser.user_metadata?.full_name || 'WD Tech Staff';
+            document.getElementById('settings-user-email').textContent = currentUser.email || '';
+        }
+
+        window.loadHome = async function() {
+            if (!currentUser) return;
+            
+            // Set Avatar
+            if (currentUser.user_metadata?.avatar_url) {
+                document.getElementById('user-avatar-container').innerHTML = `<img src="${currentUser.user_metadata.avatar_url}" class="w-full h-full object-cover">`;
+            }
+
+            try {
+                // Fetch all leads for calculation
+                const { data: leads, error } = await supabase
+                    .from('leads')
+                    .select('*')
+                    .eq('user_id', currentUser.id)
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+
+                // Today's Follow-ups
+                const followUpsToday = leads.filter(l => isToday(l.follow_up_date) && l.status === 'open');
+                document.getElementById('home-today-followups-count').textContent = followUpsToday.length;
+
+                // Today's Profit
+                const profitToday = leads.filter(l => isToday(l.updated_at) && l.status === 'closed')
+                                         .reduce((sum, l) => sum + (l.profit || 0), 0);
+                document.getElementById('home-today-profit-sum').textContent = formatTSh(profitToday);
+
+                // Render Follow-ups Container
+                const followUpsContainer = document.getElementById('home-followups-container');
+                if (followUpsToday.length === 0) {
+                    followUpsContainer.innerHTML = `
+                        <div class="bg-surface-container rounded-card p-6 w-full text-center border border-outline-variant">
+                            <span class="material-symbols-outlined text-4xl text-outline mb-2">celebration</span>
+                            <p class="text-body-md text-on-surface-variant">No follow-ups today. You're clear. 🙌</p>
+                        </div>
+                    `;
+                } else {
+                    followUpsContainer.innerHTML = followUpsToday.map(lead => `
+                        <div onclick="navigate('detail', '${lead.id}')" class="bg-surface-container rounded-card p-6 min-w-[280px] snap-center flex flex-col gap-4 border-l-4 cursor-pointer status-${lead.temperature}">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="text-body-lg font-headline text-on-surface font-semibold">${lead.name}</h3>
+                                    <p class="text-label-md font-label text-outline">${lead.interest || 'Unknown'}</p>
+                                </div>
+                                <span class="chip-${lead.temperature === 'hot' ? 'hot' : (lead.temperature === 'cold' ? 'cold' : 'warm bg-status-warm text-background')} px-3 py-1 rounded-pill text-[10px] font-bold uppercase tracking-wider">${lead.temperature}</span>
+                            </div>
+                            <div class="flex justify-between items-end">
+                                <p class="text-headline-sm font-headline text-on-surface">TSh <span class="text-label-sm font-label text-outline font-normal">${lead.profit ? formatTSh(lead.profit) : '--'}</span></p>
+                                <a href="tel:${lead.phone}" onclick="event.stopPropagation()" class="bg-surface-container-highest hover:bg-outline-variant p-2 rounded-full transition-colors">
+                                    <span class="material-symbols-outlined text-on-surface" style="font-variation-settings: 'FILL' 1;">call</span>
+                                </a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Render Recent Leads (limit 10)
+                const recentContainer = document.getElementById('home-recent-leads-container');
+                const recentLeads = leads.slice(0, 10);
+                if (recentLeads.length === 0) {
+                    recentContainer.innerHTML = `
+                        <div class="text-center p-6 text-on-surface-variant">No leads yet. Add your first one.</div>
+                    `;
+                } else {
+                    recentContainer.innerHTML = recentLeads.map(lead => `
+                        <div onclick="navigate('detail', '${lead.id}')" class="bg-surface-container rounded-lg p-4 flex items-center justify-between hover:bg-surface-container-highest transition-colors cursor-pointer border border-transparent border-l-2 status-${lead.temperature}">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-headline font-bold">
+                                    ${lead.name.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                    <h4 class="text-body-md font-headline text-on-surface font-semibold">${lead.name}</h4>
+                                    <p class="text-label-sm font-label text-outline">${lead.interest || 'Unknown'} • ${relativeDate(lead.created_at)}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                ${lead.status === 'closed' ? '<span class="text-[10px] font-bold uppercase text-status-closed">Won</span>' :
+                                  lead.status === 'lost' ? '<span class="text-[10px] font-bold uppercase text-status-lost">Lost</span>' :
+                                  `<span class="chip-${lead.temperature === 'hot' ? 'hot' : (lead.temperature === 'cold' ? 'cold' : 'warm bg-status-warm text-background')} px-2 py-1 rounded-pill text-[10px] font-bold uppercase tracking-wider">${lead.temperature}</span>`
+                                }
+                                <span class="material-symbols-outlined text-outline">chevron_right</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+            } catch (e) {
+                console.error('Error loading home data:', e);
+            }
+        };
+        // Leads State
+        let allLeadsData = [];
+        let currentLeadFilter = 'All';
+        let currentProfitInput = '0';
+
+        window.loadLeads = async function() {
+            if (!currentUser) return;
+            try {
+                const { data, error } = await supabase
+                    .from('leads')
+                    .select('*')
+                    .eq('user_id', currentUser.id)
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                allLeadsData = data;
+                renderLeadsList();
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        window.setLeadsFilter = function(filter) {
+            currentLeadFilter = filter;
+            // Update UI Chips
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.replace('bg-surface-container', 'bg-primary-container');
+                    btn.classList.replace('text-on-surface-variant', 'text-background');
+                    btn.classList.remove('border-outline-variant');
+                } else {
+                    btn.classList.replace('bg-primary-container', 'bg-surface-container');
+                    btn.classList.replace('text-background', 'text-on-surface-variant');
+                    btn.classList.add('border-outline-variant');
+                }
+            });
+            renderLeadsList();
+        };
+
+        window.filterLeads = function() {
+            renderLeadsList();
+        };
+
+        function renderLeadsList() {
+            const container = document.getElementById('all-leads-container');
+            const searchQ = document.getElementById('leads-search').value.toLowerCase();
+            
+            let filtered = allLeadsData.filter(lead => {
+                if (searchQ && !lead.name.toLowerCase().includes(searchQ) && !(lead.interest || '').toLowerCase().includes(searchQ)) {
+                    return false;
+                }
+                if (currentLeadFilter === 'All') return true;
+                if (currentLeadFilter === 'Follow-up Today') return isToday(lead.follow_up_date) && lead.status === 'open';
+                if (currentLeadFilter === 'Closed') return lead.status === 'closed';
+                if (currentLeadFilter === 'Lost') return lead.status === 'lost';
+                if (currentLeadFilter === 'Hot') return lead.temperature === 'hot' && lead.status === 'open';
+                if (currentLeadFilter === 'Warm') return lead.temperature === 'warm' && lead.status === 'open';
+                if (currentLeadFilter === 'Cold') return lead.temperature === 'cold' && lead.status === 'open';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center p-8 text-on-surface-variant font-body">No leads found.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(lead => `
+                <div onclick="navigate('detail', '${lead.id}')" class="bg-surface-container rounded-card p-5 flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer border border-transparent border-l-4 status-${lead.temperature}">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-headline font-bold text-headline-sm">
+                            ${lead.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <h3 class="text-headline-sm font-headline text-on-surface font-semibold">${lead.name}</h3>
+                            <p class="text-body-md font-body text-on-surface-variant truncate max-w-[150px]">${lead.interest || 'Unknown'}</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end gap-2">
+                        ${lead.status === 'closed' ? '<span class="text-[10px] font-bold uppercase text-status-closed bg-status-closed/10 px-2 py-1 rounded">Won</span>' :
+                          lead.status === 'lost' ? '<span class="text-[10px] font-bold uppercase text-status-lost bg-status-lost/10 px-2 py-1 rounded">Lost</span>' :
+                          `<span class="chip-${lead.temperature === 'hot' ? 'hot' : (lead.temperature === 'cold' ? 'cold' : 'warm bg-status-warm text-background')} px-2 py-1 rounded-pill text-[10px] font-bold uppercase tracking-wider">${lead.temperature}</span>`
+                        }
+                        <span class="text-label-sm font-label text-outline">${relativeDate(lead.follow_up_date || lead.created_at)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Details Logic
+        window.loadLeadDetail = async function(id) {
+            currentLeadId = id;
+            if (!currentUser) return;
+            try {
+                const { data: lead, error } = await supabase.from('leads').select('*').eq('id', id).single();
+                if (error) throw error;
+
+                // Render Hero
+                const heroContainer = document.getElementById('detail-hero-container');
+                let statusBadge = '';
+                if (lead.status === 'closed') statusBadge = '<span class="bg-status-closed/20 text-status-closed px-3 py-1 rounded-pill text-label-md font-bold uppercase tracking-wider inline-block mb-2">Sale Closed</span>';
+                else if (lead.status === 'lost') statusBadge = '<span class="bg-status-lost/20 text-status-lost px-3 py-1 rounded-pill text-label-md font-bold uppercase tracking-wider inline-block mb-2">Lost</span>';
+
+                heroContainer.innerHTML = `
+                    ${statusBadge}
+                    <h1 class="text-display font-display text-on-surface font-black leading-tight">${lead.name}</h1>
+                    <div class="flex items-center gap-2 mt-2 text-primary font-headline text-headline-sm">
+                        <span class="material-symbols-outlined text-[20px]">phone_iphone</span>
+                        ${lead.interest || 'Unknown Interest'}
+                    </div>
+                    
+                    <div class="flex gap-2 mt-6">
+                        <a href="tel:${lead.phone}" class="flex-1 bg-surface-container rounded-card py-3 px-4 flex items-center justify-center gap-2 hover:bg-surface-container-highest transition-colors active:scale-95 text-on-surface">
+                            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">call</span>
+                            <span class="font-headline font-bold">Call</span>
+                        </a>
+                        <a href="https://wa.me/${(lead.phone || '').replace('+', '')}" target="_blank" class="flex-1 bg-surface-container rounded-card py-3 px-4 flex items-center justify-center gap-2 hover:bg-surface-container-highest transition-colors active:scale-95 text-[#25D366]">
+                            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">chat</span>
+                            <span class="font-headline font-bold">WhatsApp</span>
+                        </a>
+                    </div>
+                    
+                    ${lead.notes ? `
+                    <div class="mt-4 bg-surface-container-highest/50 rounded-card p-4">
+                        <p class="text-body-md text-on-surface-variant italic">"${lead.notes}"</p>
+                    </div>
+                    ` : ''}
+                `;
+
+                // Action Bar visibility
+                const actionBar = document.getElementById('detail-action-bar');
+                const noteContainer = document.getElementById('add-note-container');
+                if (lead.status !== 'open') {
+                    actionBar.classList.add('hidden');
+                    noteContainer.classList.add('hidden');
+                } else {
+                    actionBar.classList.remove('hidden');
+                    noteContainer.classList.remove('hidden');
+                }
+
+                loadTimeline();
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        async function loadTimeline() {
+            try {
+                const { data: logs, error } = await supabase
+                    .from('activity_log')
+                    .select('*')
+                    .eq('lead_id', currentLeadId)
+                    .order('created_at', { ascending: false });
+                if (error) throw error;
+
+                const timeline = document.getElementById('detail-timeline-container');
+                timeline.innerHTML = logs.map((log, i) => `
+                    <div class="flex gap-4 relative">
+                        ${i !== logs.length - 1 ? '<div class="absolute left-[11px] top-8 bottom-[-16px] w-[2px] bg-outline-variant/50"></div>' : ''}
+                        <div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center z-10 flex-shrink-0 mt-1">
+                            <div class="w-2 h-2 rounded-full ${log.action === 'note' ? 'bg-primary' : (log.action === 'created' ? 'bg-secondary' : 'bg-outline')}"></div>
+                        </div>
+                        <div>
+                            <p class="text-body-md text-on-surface">${log.note ? log.note : getActionText(log.action)}</p>
+                            <span class="text-label-sm text-outline">${new Date(log.created_at).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function getActionText(action) {
+            switch(action) {
+                case 'created': return 'Lead created';
+                case 'rescheduled': return 'Follow-up rescheduled';
+                case 'status_lost': return 'Marked as Lost';
+                case 'status_closed': return 'Sale closed! 🎉';
+                default: return 'Updated';
+            }
+        }
+
+        window.addNote = async function() {
+            const noteInput = document.getElementById('new-note-input');
+            const note = noteInput.value.trim();
+            if (!note) return;
+
+            try {
+                await supabase.from('activity_log').insert({
+                    lead_id: currentLeadId,
+                    user_id: currentUser.id,
+                    action: 'note',
+                    note: note
+                });
+                noteInput.value = '';
+                loadTimeline();
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        // Reschedule
+        window.openReschedule = function() {
+            document.getElementById('reschedule-date').valueAsDate = new Date();
+            document.getElementById('reschedule-modal').classList.remove('hidden');
+        };
+        window.closeReschedule = function() {
+            document.getElementById('reschedule-modal').classList.add('hidden');
+        };
+        window.saveReschedule = async function() {
+            const d = document.getElementById('reschedule-date').value;
+            if (!d) return;
+            try {
+                await supabase.from('leads').update({ follow_up_date: d }).eq('id', currentLeadId);
+                await supabase.from('activity_log').insert({
+                    lead_id: currentLeadId, user_id: currentUser.id, action: 'rescheduled', note: `Rescheduled to ${d}`
+                });
+                closeReschedule();
+                showToast('Rescheduled');
+                loadTimeline();
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        // Mark Lost
+        window.markLost = async function() {
+            if (!confirm('Mark this lead as lost?')) return;
+            try {
+                await supabase.from('leads').update({ status: 'lost' }).eq('id', currentLeadId);
+                await supabase.from('activity_log').insert({
+                    lead_id: currentLeadId, user_id: currentUser.id, action: 'status_lost'
+                });
+                showToast('Lead marked lost');
+                navigate('leads');
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        // Profit Modal
+        window.openProfitModal = function() {
+            currentProfitInput = '0';
+            updateProfitDisplay();
+            document.getElementById('profit-modal').classList.remove('hidden');
+        };
+        window.closeProfitModal = function() {
+            document.getElementById('profit-modal').classList.add('hidden');
+        };
+        window.appendProfit = function(val) {
+            if (currentProfitInput === '0') currentProfitInput = val;
+            else currentProfitInput += val;
+            if (currentProfitInput.length > 12) currentProfitInput = currentProfitInput.slice(0, 12);
+            updateProfitDisplay();
+        };
+        window.deleteProfit = function() {
+            currentProfitInput = currentProfitInput.slice(0, -1);
+            if (currentProfitInput === '') currentProfitInput = '0';
+            updateProfitDisplay();
+        };
+        function updateProfitDisplay() {
+            document.getElementById('profit-display').textContent = parseInt(currentProfitInput).toLocaleString();
+        }
+        window.saveClosed = async function() {
+            const profit = parseInt(currentProfitInput);
+            try {
+                await supabase.from('leads').update({ status: 'closed', profit: profit }).eq('id', currentLeadId);
+                await supabase.from('activity_log').insert({
+                    lead_id: currentLeadId, user_id: currentUser.id, action: 'status_closed', note: `Closed. Profit: TSh ${profit.toLocaleString()}`
+                });
+                closeProfitModal();
+                showToast('Sale Closed! 🎉');
+                navigate('home');
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        let currentStatsFilter = 'week';
+        let statsChartInstance = null;
+
+        window.setStatsFilter = function(filter) {
+            currentStatsFilter = filter;
+            ['week', 'month', 'all'].forEach(f => {
+                const btn = document.getElementById(`stats-filter-${f}`);
+                if (f === filter) {
+                    btn.classList.add('bg-primary-container', 'text-background');
+                    btn.classList.remove('text-on-surface-variant', 'hover:text-on-surface');
+                } else {
+                    btn.classList.remove('bg-primary-container', 'text-background');
+                    btn.classList.add('text-on-surface-variant', 'hover:text-on-surface');
+                }
+            });
+            loadStats();
+        };
+
+        window.loadStats = async function() {
+            if (!currentUser) return;
+            try {
+                // Fetch all closed/lost/open leads to calculate stats
+                const { data: leads, error } = await supabase
+                    .from('leads')
+                    .select('*')
+                    .eq('user_id', currentUser.id);
+
+                if (error) throw error;
+
+                // Filter by time
+                const now = new Date();
+                let filteredLeads = leads.filter(l => {
+                    const d = new Date(l.created_at);
+                    if (currentStatsFilter === 'week') {
+                        const diff = (now - d) / (1000 * 60 * 60 * 24);
+                        return diff <= 7;
+                    } else if (currentStatsFilter === 'month') {
+                        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                    }
+                    return true;
+                });
+
+                // Calculate KPIs
+                const closedLeads = filteredLeads.filter(l => l.status === 'closed');
+                const totalProfit = closedLeads.reduce((sum, l) => sum + (l.profit || 0), 0);
+                const avgProfit = closedLeads.length > 0 ? totalProfit / closedLeads.length : 0;
+                
+                // Close rate (closed / (closed + lost + open))
+                const totalFiltered = filteredLeads.length;
+                const closeRate = totalFiltered > 0 ? (closedLeads.length / totalFiltered) * 100 : 0;
+
+                document.getElementById('stats-total-profit').textContent = formatTSh(totalProfit);
+                document.getElementById('stats-avg-profit').textContent = formatTSh(avgProfit);
+                document.getElementById('stats-close-rate').textContent = Math.round(closeRate) + '%';
+
+                // Render Chart (group by date)
+                renderChart(closedLeads);
+
+            } catch (e) {
+                console.error(e);
+            }
+        };
+
+        function renderChart(closedLeads) {
+            const ctx = document.getElementById('statsChart').getContext('2d');
+            
+            // Group profit by date
+            const profitByDate = {};
+            closedLeads.forEach(l => {
+                const date = new Date(l.updated_at || l.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                profitByDate[date] = (profitByDate[date] || 0) + (l.profit || 0);
+            });
+
+            // If no data, use some empty defaults
+            const labels = Object.keys(profitByDate).length > 0 ? Object.keys(profitByDate).slice(-7) : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            const data = Object.keys(profitByDate).length > 0 ? labels.map(l => profitByDate[l] || 0) : [0, 0, 0, 0, 0];
+
+            if (statsChartInstance) {
+                statsChartInstance.destroy();
+            }
+
+            Chart.defaults.color = '#7e7e7e'; // text-outline
+            Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+            statsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Profit (TSh)',
+                        data: data,
+                        backgroundColor: '#ffb59e', // primary
+                        borderRadius: 4,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#2b2b2b',
+                            titleColor: '#e3e3e3',
+                            bodyColor: '#e3e3e3',
+                            callbacks: {
+                                label: function(context) {
+                                    return formatTSh(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#2b2b2b', drawBorder: false },
+                            ticks: {
+                                callback: function(value) { return formatTSh(value); }
+                            }
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false }
+                        }
+                    }
+                }
+            });
+        }
+        let leadWizardStep = 1;
+        window.resetWizard = function() {
+            leadWizardStep = 1;
+            document.getElementById('wizard-step-1').classList.remove('hidden');
+            document.getElementById('wizard-step-2').classList.add('hidden');
+            document.getElementById('wizard-step-3').classList.add('hidden');
+            
+            document.getElementById('wizard-dot-1').classList.replace('bg-surface-container', 'bg-primary');
+            document.getElementById('wizard-dot-2').classList.replace('bg-primary', 'bg-surface-container');
+            document.getElementById('wizard-dot-3').classList.replace('bg-primary', 'bg-surface-container');
+
+            document.getElementById('lead-name').value = '';
+            document.getElementById('lead-phone').value = '';
+            document.getElementById('lead-interest').value = '';
+            document.getElementById('lead-date').valueAsDate = new Date();
+            document.getElementById('lead-notes').value = '';
+
+            document.getElementById('wizard-next-btn').parentElement.classList.remove('hidden');
+        };
+
+        window.wizardNext = function() {
+            if (leadWizardStep === 1) {
+                if (!document.getElementById('lead-name').value.trim()) {
+                    showToast('Please enter a name');
+                    return;
+                }
+                document.getElementById('wizard-step-1').classList.add('hidden');
+                document.getElementById('wizard-step-2').classList.remove('hidden');
+                document.getElementById('wizard-dot-2').classList.replace('bg-surface-container', 'bg-primary');
+                leadWizardStep = 2;
+            } else if (leadWizardStep === 2) {
+                document.getElementById('wizard-step-2').classList.add('hidden');
+                document.getElementById('wizard-step-3').classList.remove('hidden');
+                document.getElementById('wizard-dot-3').classList.replace('bg-surface-container', 'bg-primary');
+                document.getElementById('wizard-next-btn').parentElement.classList.add('hidden');
+                leadWizardStep = 3;
+            }
+        };
+
+        window.saveLead = async function(temperature) {
+            if (!currentUser) return;
+            
+            const leadName = document.getElementById('lead-name').value.trim();
+            const leadPhone = document.getElementById('lead-phone').value.trim();
+            const leadInterest = document.getElementById('lead-interest').value.trim();
+            const leadDate = document.getElementById('lead-date').value;
+            const leadNotes = document.getElementById('lead-notes').value.trim();
+
+            try {
+                const { data, error } = await supabase.from('leads').insert({
+                    user_id: currentUser.id,
+                    name: leadName,
+                    phone: leadPhone ? '+255' + leadPhone : null,
+                    interest: leadInterest,
+                    follow_up_date: leadDate,
+                    notes: leadNotes,
+                    temperature: temperature,
+                    status: 'open'
+                }).select();
+
+                if (error) throw error;
+
+                await supabase.from('activity_log').insert({
+                    lead_id: data[0].id,
+                    user_id: currentUser.id,
+                    action: 'created'
+                });
+
+                showToast('Lead added! 🔥');
+                navigate('home');
+            } catch(e) {
+                showToast('Error saving lead');
+                console.error(e);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', initAuth);
+    </script>
+</body>
+</html>
